@@ -1,0 +1,183 @@
+\documentclass[12pt]{article}
+\usepackage{graphicx} % Required for inserting images
+\usepackage[a4paper,width=150mm,top=25mm,bottom=25mm]{geometry}
+\usepackage{hyperref}
+
+
+\title{\textbf{Software Design Document}}
+\author{\textbf{Solar Filament Segmentation (SFS)}\\Group 1:\\Michael Joseph Buenagua, Salman Ali, Kassandra Ali, \\Jasper Chan, Jayden Luong}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\hline
+
+\newpage
+\maketitle
+\tableofcontents
+\newpage
+
+\section*{Version History}
+\addcontentsline{toc}{section}{Version History}
+\begin{table}[ht]
+    \centering
+    \begin{tabular}{|c|c|c|c|}
+    \hline
+    \textbf{Date} & \textbf{Reason for Changes} & \textbf{Version}\\
+    \hline
+         12/4/26 &  Update for snapshot 1 & 1.0 \\
+    \hline
+         ... & Update for snapshot 2 & 2.0\\
+    \hline
+         ... & Update for snapshot 3 & 3.0\\
+    \hline
+         ...  & Update for snapshot 4 & 4.0\\
+    \hline
+    \end{tabular}
+\end{table}
+\newpage
+
+\section{Introduction}
+
+\subsection{Purpose}
+This document provides a detailed description of \textbf{SFS} for Group 1's 3338 Final Project. The document will cover system architecture, implementation, and user interface.
+
+\subsection{Intended Audience}
+This document was intended for a multitude of audiences whom may be concerned with \textbf{SFS}. Intended audiences are as follows:
+\begin{itemize}
+    \item Development Team: Those who will or actively work on \textbf{SFS} and understand its technicalities and specifications and how to bring them to fruition. Includes Software Engineers, Data Engineers, Network Engineers, etc.
+    \item Project Managers: Those who require detailed descriptions of how said technicalities and components interact to fulfill project requirements and quotas.
+    \item End-Users: Those whom \textbf{SFS} is made for, to help visualize solar filament segmentation evolution and to help predict solar CME activity, i.e. Space Weather Forecasters, Data Scientists, Physicists, etc.
+\end{itemize}
+
+
+\subsection{Overview}
+\indent \textbf{SFS} is a web-hosted, full-stack solar telemetry and machine learning platform designed to automate instance-level segmentation, morphological analysis, and eruption monitoring of solar filaments present in the Sun. The system takes full-disk ground-based Hydrogen-Alpha ($H\alpha$) solar observations from the \textbf{National Solar Observatory's (NSO) Global Oscillation Network Group (GONG)} and processes them through a multi-stage computer vision pipeline.
+\\
+\indent The main purpose of this application is to replace the manual and often time-intensive solar filament cataloging with a reproducible, automated dashboard for solar physicists, space weather researchers, and students.
+\\
+\indent Project Name utilizes domain-specific solar preprocessing together with a topology-aware instance segmentation model trained on the \textbf{Manually Annotated GONG Filaments in H-Alpha Observations (MAGFiLO)} dataset.
+\\
+\indent The application sets out to fulfill several goals:
+\begin{itemize}
+    \item \textbf{Automated Instance Segmentation}: Accurately isolate individual solar filaments from background chromospheric noise, limb darkening, and dark sunspots without fragmenting continuous magnetic structures or erasing fine-scale barbs.
+    \item \textbf{Quantitative Morphology and Chirality Extraction}: Transform raw segmentation masks into actionable physical metrics.
+    \item \textbf{Temporal Instability and Precursor Tracking}: Link filament instances across time-series dataset frames to detect rapid structural shearing, writhing, or sudden disappearance prior to eruption.
+    \item \textbf{CME Visualization}: Synchronizes $\text{H}\alpha$ disk telemetry with space-based coronagraph imagery from the \textbf{NASA/ESA Solar and Heliospheric Observatory (SOHO)} and \textbf{Large Angle and Spectrometric Coronagraph (LASCO instrument)}, allowing users to visually trace a magnetic filament from surface destabilization to interplanetary CME propagation in the form of animation.
+\end{itemize}
+
+
+
+
+\section{System Architecture}
+
+\subsection{System Workflow}
+As of \texttt{\textbf{v1.0}} release, \textbf{SFS} will be a single-frame, single-instance visualization pipeline. The workflow will work as follows:
+\begin{enumerate}
+    \item \textbf{Authentication and Session}: End-users can log into the basic web application via the [Dijango/whatever client we chose] client. Once credentials are validated, a token is issued for the authorized user. 
+    \item \textbf{Observation Upload}: The user uploads a full-disk Hydrogen-Alpha ($H\alpha$) solar image or selects a sample observation from the National Solar Observatory (NSO) GONG archive.
+    \item \textbf{Storage}: The uploaded image file is then stored in the Docker volume instead of the database and referenced by file path to avoid database bloat.
+    \item \textbf{Preprocessing}: The API then forwards the file path to the Python ML service, which applies the machine learning processing to the image.
+    \item \textbf{Instance Segmentation}: The preprocessed image is passed through a segmentation model and then trained on the \textbf{MAGFiLO} dataset. The model outputs statistical metrics on each detected solar filament.
+    \item \textbf{Visualization}: The summary metrics and coordinates of the filament are then forwarded back to the frontend to be rendered on a basic canvas.
+\end{enumerate}
+
+\subsection{Component Breakdown}
+\subsubsection{Container}
+\begin{itemize}
+    \item \textbf{Docker Compose}
+\end{itemize}
+\subsubsection{Frontend}
+\begin{itemize}
+    \item \textbf{Web App Framework} - REACT / JavaScript
+    \item \textbf{Graphic Render Framework / Library} - Pending
+\end{itemize}
+\subsubsection{Backend}
+\begin{itemize}
+    \item \textbf{API Gateway} - Node.js / Express Gateway: Handles user authentication
+    \item \textbf{Machine Learning Inference Service}- Python, FastAPI for image processing
+    \item \textbf{Relational Database}: PostgreSQL
+\end{itemize}
+\textit{Further capability extension under progress}
+
+\section{User Interface}
+\subsection{Breakdown}
+As of \texttt{v1.0} release, \textbf{SFS} frontend is a single-page application that features two core pages,
+\begin{enumerate}
+    \item \textbf{Authentication Page (\texttt{/login} and \texttt{/register}):}
+    \begin{itemize}
+        \item Layout: 
+        \begin{itemize}
+            \item Centered authentication card styled over a dark-mode backdrop
+        \end{itemize}
+        \item Controls: 
+        \begin{itemize}
+            \item Email and password inputs with client-side validation
+            \item Submit button that sends credentials
+        \end{itemize}
+    \end{itemize}
+    \item \textbf{Dashboard (\texttt{/dashboard}})
+    \begin{itemize}
+        \item Navigation Bar
+        
+        \item Ingestion Panel:
+        \begin{itemize}
+            \item Drag-and-Drop image file zone
+            \item Dropdown of pre-loaded \textbf{NSO GONG} sample frames
+        \end{itemize}
+        
+        \item Detected Filaments List:
+        \begin{itemize}
+            \item List of segmented instances
+        \end{itemize}
+        
+        \item Render Canvas
+        \begin{itemize}
+            \item Renders $H\alpha$ solar disk image
+            \item draws color-coded overlays over the detected filament
+            \item Hovering over a filament displays a lightweight tooltip with its instance ID and pixel area
+
+        \end{itemize}
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Database Design}
+\indent\textbf{SFS} uses a relational schema in PostgreSQL to store user accounts, observation metadata, and serialized filament segmentation outputs.    Raw image file uploads remain on the shared \texttt{solar-uploads} Docker volume and are referenced by file path.
+
+\subsubsection{Entity Relationships}
+\begin{itemize}
+    \item \textbf{\texttt{users} $\rightarrow$ \texttt{observations} (One to Many):} Each registered user owns zero or more uploaded or sample solar observations, with cascading deletion enabled.
+    \item \textbf{\texttt{observations} $\rightarrow$ \texttt{filament masks} (One to Many):} Each processed solar observation maps to zero or more detected filament instance records.
+\end{itemize}
+
+\includegraphics[scale=0.3]{tables.png}
+
+\begin{itemize}
+    \item \texttt{users}: stores authentication credentials for every user
+    \item \texttt{observations}: tracks uploaded $H\alpha$ frames
+    \item \texttt{filament\_masks}: stores segmentation results and metrics for every filament instance
+\end{itemize}
+
+\newpage
+\section*{Glossary}
+\addcontentsline{toc}{section}{Glossary}
+\begin{description}
+    \item[\textbf{CME}] - Coronal Mass Ejection
+    \item[\textbf{NSO}] - National Solar Observatory
+    \item[\textbf{GONG}] - Global Oscillation Network Group
+    \item[\textbf{MAGFiLO}] - Manually Annotated GONG
+Filaments in H-Alpha Observation
+\end{description}
+
+\newpage
+
+\addcontentsline{toc}{section}{References}
+\begin{thebibliography}{9}
+    \bibitem{prominence} \href{https://en.wikipedia.org/wiki/Solar_prominence}{https://en.wikipedia.org/wiki/Solar prominence}
+    \bibitem{Kaggle Challenge} \href{https://www.kaggle.com/competitions/filament-segmentation-2026/}{https://www.kaggle.com/competitions/filament-segmentation-2026/}
+\end{thebibliography}
+
+
+\end{document}

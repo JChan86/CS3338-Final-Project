@@ -1,0 +1,163 @@
+\documentclass[12pt]{article}
+\usepackage{graphicx} % Required for inserting images
+\usepackage[a4paper,width=150mm,top=25mm,bottom=25mm]{geometry}
+\usepackage{hyperref}
+
+
+\title{\textbf{Software Requirement Specification}}
+\author{\textbf{Solar Filament Segmentation (SFS)}\\Group 1:\\Michael Joseph Buenagua, Salman Ali, Kassandra Ali, \\Jasper Chan, Jayden Luong}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\hline
+
+\newpage
+\maketitle
+\tableofcontents
+\newpage
+
+\section*{Version History}
+\addcontentsline{toc}{section}{Version History}
+\begin{table}[ht]
+    \centering
+    \begin{tabular}{|c|c|c|c|}
+    \hline
+    \textbf{Date} & \textbf{Reason for Changes} & \textbf{Version}\\
+    \hline
+         12/4/26 &  Update for snapshot 1 & 1.0 \\
+    \hline
+         ... & Update for snapshot 2 & 2.0\\
+    \hline
+         ... & Update for snapshot 3 & 3.0\\
+    \hline
+         ...  & Update for snapshot 4 & 4.0\\
+    \hline
+    \end{tabular}
+\end{table}
+\newpage
+
+\section{Introduction}
+\subsection{Purpose}
+This document provides a defines the functional, interface, performance, and compliance requirements for \textbf{(SFS) Solar Filament Segmentation} at release \texttt{v1.0}.
+
+\subsection{Intended Audience}
+This document was intended for a multitude of audiences whom may be concerned with \textbf{SFS}. Intended audiences are as follows:
+\begin{itemize}
+    \item Development Team: Those who will or actively work on \textbf{SFS} and understand its technicalities and specifications and how to bring them to fruition. Includes Software Engineers, Data Engineers, Network Engineers, Quality-Control Team, etc.
+    \item Project Managers: Those who require detailed descriptions of how said technicalities and components interact to fulfill project requirements and quotas.
+    \item End-Users: Those whom \textbf{SFS} is made for, to help visualize solar filament segmentation evolution and to help predict solar CME activity, i.e. Space Weather Forecasters, Data Scientists, Physicists, etc.
+\end{itemize}
+
+\subsection{Overview}
+\indent \textbf{SFS} is a web-hosted, full-stack solar telemetry and machine learning platform designed to automate instance-level segmentation, morphological analysis, and eruption monitoring of solar filaments present in the Sun. The system takes full-disk ground-based Hydrogen-Alpha ($H\alpha$) solar observations from the \textbf{National Solar Observatory's (NSO) Global Oscillation Network Group (GONG)} and processes them through a multi-stage computer vision pipeline.
+\\
+\indent The main purpose of this application is to replace the manual and often time-intensive solar filament cataloging with a reproducible, automated dashboard for solar physicists, space weather researchers, and students.
+\\
+\indent Project Name utilizes domain-specific solar preprocessing together with a topology-aware instance segmentation model trained on the \textbf{Manually Annotated GONG Filaments in H-Alpha Observations (MAGFiLO)} dataset.
+\\
+\indent The application sets out to fulfill several goals:
+\begin{itemize}
+    \item \textbf{Automated Instance Segmentation}: Accurately isolate individual solar filaments from background chromospheric noise, limb darkening, and dark sunspots without fragmenting continuous magnetic structures or erasing fine-scale barbs.
+    \item \textbf{Quantitative Morphology and Chirality Extraction}: Transform raw segmentation masks into actionable physical metrics.
+    \item \textbf{Temporal Instability and Precursor Tracking}: Link filament instances across time-series dataset frames to detect rapid structural shearing, writhing, or sudden disappearance prior to eruption.
+    \item \textbf{CME Visualization}: Synchronizes $\text{H}\alpha$ disk telemetry with space-based coronagraph imagery from the \textbf{NASA/ESA Solar and Heliospheric Observatory (SOHO)} and \textbf{Large Angle and Spectrometric Coronagraph (LASCO instrument)}, allowing users to visually trace a magnetic filament from surface destabilization to interplanetary CME propagation in the form of animation.
+\end{itemize}
+
+\section{External Interface Requirements}
+\subsection{User Interface}
+\subsubsection{Authentication Page}
+\begin{itemize}
+        \item \textbf{Layout}: Centered authentication card styled over a dark-mode backdrop
+        \begin{itemize}
+            \item further styling such as Navbar implementation, logo, etc to be determined...
+        \end{itemize}
+\end{itemize}
+\begin{enumerate}
+    \item \texttt{/login}
+    \begin{itemize}
+        \item Input fields for email and login
+        \item Submit button for credentials
+        \item Register button for users without an account, redirects to \texttt{/register}
+    \end{itemize}
+    \item \texttt{/register}
+    \begin{itemize}
+        \item Input fields for email and login
+        \item Submit button for credentials
+    \end{itemize}
+\end{enumerate}
+
+\subsubsection{Dashboard Page}
+\begin{itemize}
+    \item \textbf{Navigation Bar}: more pages to be implemented...
+    \item \textbf{Ingestion Panel}:
+    \begin{itemize}
+        \item Drag-and-Drop image file zone
+        \item Dropdown of pre-loaded \textbf{NSO GONG} sample frames
+    \end{itemize}
+    
+    \item \textbf{Detected Filaments List}:
+    \begin{itemize}
+        \item List of segmented instances
+    \end{itemize}
+    
+    \item \textbf{Render Canvas}: embedded graphics window 
+    \begin{itemize}
+        \item Renders $H\alpha$ solar disk image
+        \item draws color-coded overlays over the detected filament
+        \item Hovering over a filament displays a lightweight tooltip with its instance ID and pixel area
+        \item more interactive features to be implemented...
+    \end{itemize}
+\end{itemize}
+\subsection{Software Interface}
+\begin{itemize}
+    \item \textbf{Client-to-Gateway REST API:} The React frontend shall communicate exclusively with the Node.js/Express gateway over HTTP/HTTPS using JSON payloads and \texttt{multipart/form-data} for image uploads, authenticated via Bearer JSON Web Tokens (JWT)
+    \item \textbf{Gateway-to-ML Inference API:} The Express gateway shall dispatch image file references to the Python FastAPI microservice over an internal Docker bridge network (\texttt{POST /predict}), receiving JSON arrays containing instance bounding boxes, polygon vertices, pixel areas, and confidence scores
+    \item \textbf{Database Interface:} The Express gateway shall persist user accounts, observation metadata, and JSON mask geometries in \textbf{PostgreSQL} using parameterized SQL queries with foreign-key cascade deletion enabled
+    \item \textbf{Scientific Data Formats:} The ML preprocessing pipeline shall parse astronomical FITS headers via \texttt{astropy} and standard raster images via \texttt{OpenCV}, applying radial limb-darkening normalization prior to model inference
+\end{itemize}
+
+\section{Legal and Ethical Considerations}
+\subsection{User Data Privacy and Retention}
+\indent Users will be informed of any and all user data collected and how it is utilized
+\begin{itemize}
+    \item \textbf{Data Minimization:} SFS collects only the minimum personally identifiable information required for workspace isolation
+    \begin{itemize}
+        \item User Email Address
+        \item Encrypted Password Hash
+    \end{itemize}
+    No location tracking, third-party advertising cookies, or behavioral profiling is utilized
+    \item \textbf{User Content Ownership \& Deletion:} Uploaded solar observations and derived masks remain private to the uploading user's account. Deleting a user account or observation record immediately cascades to purge associated database records and uploaded files from server volumes
+\end{itemize}
+\subsection{Open-Data Licensing \& Attribution}
+\begin{itemize}
+    \item \textbf{NSO GONG \& MAGFiLO Data Compliance:} All sample solar observations and training annotations comply with National Solar Observatory (NSO) open-access scientific data policies. Proper attribution to NSO/GONG and the MAGFiLO dataset authors shall be maintained in the user manual and interface footer
+\end{itemize}
+\subsection{Ethical \& Operational Risk Mitigation}
+\begin{itemize}
+    \item \textbf{Scientific Decision-Support Disclaimer:} Solar filament segmentation and future eruption indicators carry inherent statistical uncertainty due to ground-based atmospheric seeing conditions and solar limb distortion. SFS is strictly an academic research and visualization tool and shall not be used as a sole source for operational satellite, aviation, or power-grid safety decisions. A visible disclaimer noting that outputs do not constitute official NOAA Space Weather Prediction Center (SWPC) advisories shall remain present in the application documentation
+    \item \textbf{Model Bias \& Transparency:} Confidence thresholds remain user-adjustable on the dashboard so researchers can inspect low-confidence detections rather than treating automated segmentation masks as ground-truth solar measurements
+\end{itemize}
+
+\newpage
+
+\section*{Glossary}
+\addcontentsline{toc}{section}{Glossary}
+\begin{description}
+    \item[\textbf{API}] - Application Programming Interface
+    \item[\textbf{CME}] - Coronal Mass Ejection
+    \item[\textbf{FITS}] - Flexible Image Transport System (standard astronomical image file format)
+    \item[\textbf{GONG}] - Global Oscillation Network Group (ground-based solar telescope network)
+    \item[\textbf{$\text{H}\alpha$}] - Hydrogen-Alpha spectral line ($656.28\,\text{nm}$), used to observe the solar chromosphere
+    \item[\textbf{JSON}] - JavaScript Object Notation
+    \item[\textbf{JWT}] - JSON Web Token (used for stateless user authentication)
+    \item[\textbf{MAGFiLO}] - Manually Annotated GONG Filaments in H-Alpha Observations dataset
+    \item[\textbf{NSO}] - National Solar Observatory
+    \item[\textbf{PII}] - Personally Identifiable Information
+    \item[\textbf{REST}] - Representational State Transfer
+
+\end{description}
+
+\end{document}
