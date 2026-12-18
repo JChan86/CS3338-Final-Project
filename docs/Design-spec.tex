@@ -1,1 +1,202 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{parskip}
+\usepackage{enumitem}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xurl}
+\usepackage{fancyhdr}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\hypersetup{colorlinks=true,urlcolor=blue,linkcolor=black,pdftitle={SFS Design Specification},pdfauthor={Salman Ali}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small CS 3338 -- Group 1}
+\fancyhead[R]{\small Solar Filament Segmentation}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.25pt}
+\setlist[itemize]{leftmargin=1.5em,itemsep=2pt}
+\setlist[enumerate]{leftmargin=1.5em,itemsep=3pt}
 
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{1.75in}
+{\LARGE\bfseries Design Specification\par}
+\vspace{0.25in}
+{\Large Solar Filament Segmentation (SFS)\par}
+\vspace{0.45in}
+{\large CS 3338 -- Group 1\par}
+\vspace{0.20in}
+{\large Salman Ali\par}
+\vspace{0.20in}
+{\large Fall 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{Introduction}
+\subsection{Purpose}
+This design specification describes the components, user interface, data structures, and service interactions for Solar Filament Segmentation (SFS). It expands on the group's Software Design Document (SDD) and Software Requirements Specification (SRS), with particular attention to the frontend, backend, database, and Docker configuration.
+
+\subsection{Project overview}
+SFS is designed as a web application for viewing and analyzing H-alpha images of the Sun. Its intended users include solar researchers, students, and others studying solar filaments. The system would process a solar observation, identify filament regions, and display those regions as overlays that a user can inspect. Later snapshots add time-series comparison, morphology measurements, coronagraph synchronization, eruption alerts, and telemetry export.
+
+Solar filaments are relevant to solar-activity research, including the study of eruptions associated with some coronal mass ejections (CMEs). SFS is intended as a research and visualization tool, not as a validated system for predicting CMEs or issuing space-weather warnings.
+
+\subsection{Document revisions}
+\begin{tabularx}{\textwidth}{@{}p{0.18\textwidth}p{0.20\textwidth}Y@{}}
+\toprule
+Version & Date & Changes \\
+\midrule
+0.4 & Dec. 15, 2026 & Updated service design to reflect SDD/SRS Snapshot 2. \\
+0.5 & Dec. 15, 2026 & Revised layout and consolidated the interface, database, and Docker sections. \\
+0.6 & Dec. 17, 2026 & Added Snapshot 3 and 4 interfaces, alert storage, export, and future work. \\
+\bottomrule
+\end{tabularx}
+
+\section{User Interface}
+\subsection{Login and registration}
+The application design includes \texttt{/login} and \texttt{/register} pages. Each page uses a centered form with email and password fields, input validation, and a submit button. After a successful login, the gateway would issue a JSON Web Token (JWT), allowing the user to access observations associated with their account.
+
+\subsection{Dashboard}
+The main page, \texttt{/dashboard}, is organized around a solar-image canvas with controls and results in adjacent panels.
+
+\begin{tabularx}{\textwidth}{@{}p{0.27\textwidth}Y@{}}
+\toprule
+Area & Function \\
+\midrule
+Image input & Upload a FITS or PNG observation or choose an available GONG sample. Snapshot 2 adds uploads of timestamped image sequences. \\
+Solar canvas & Display the observation with color-coded segmentation masks. The design uses React and \texttt{react-konva} for the interactive overlays. \\
+Filament list & List detected instances. For image sequences, organize results by frame and persistent track ID. \\
+Selection details & Hovering displays an instance ID and pixel area. Selecting a filament highlights its corresponding track across frames. \\
+Analysis controls & Adjust confidence threshold and mask opacity; toggle spine and barb overlays. \\
+Timeline and charts & Play or step through an image sequence and view changes in area, spine length, and barb count using Recharts. \\
+Coronagraph view & Synchronize SOHO LASCO C2/C3 imagery with the H-alpha timeline; toggle the side-by-side view. \\
+Alert controls & Adjust area-drop sensitivity; show live warnings and a reverse-chronological alert history drawer with read state. Selecting an alert jumps to its frame and highlights its track. \\
+Telemetry export & Download selected track timestamps, area, spine length, barb count, chirality and linked alerts as CSV or JSON. \\
+\bottomrule
+\end{tabularx}
+
+The interface should indicate file-format errors, missing results, and processing failures without exposing passwords, server paths, or other users' data.
+
+\section{System Architecture}
+\subsection{Components}
+The architecture described in SDD v4 separates the frontend, API gateway, image-processing service, and database.
+
+\begin{tabularx}{\textwidth}{@{}p{0.26\textwidth}Y@{}}
+\toprule
+Component & Responsibility \\
+\midrule
+React and Nginx & Serve the web interface and direct browser API requests to the gateway. \\
+Node.js and Express & Handle authentication, observation requests, file intake, coordination with the processing service, and database operations and Socket.io alert broadcasts. \\
+Python and FastAPI & Process solar-image inputs and return segmentation masks and measurements. The planned pipeline includes OpenCV, astropy, Mask2Former, scikit-image, SciPy, sunpy and hvpy. \\
+PostgreSQL & Store user accounts, observation metadata, filament masks, and persistent filament tracks and eruption alerts. \\
+Docker volumes & Retain uploaded image files and PostgreSQL data outside the individual containers. \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Processing sequence}
+\begin{enumerate}
+\item A user opens the React dashboard through Nginx and signs in.
+\item The user chooses a GONG image or submits a FITS/PNG image or timestamped sequence.
+\item Express validates the request and saves the observation file to the shared upload volume. Metadata is stored in PostgreSQL.
+\item Express sends the image reference to the internal FastAPI processing service.
+\item The planned processing pipeline prepares the images, generates filament masks, and calculates instance information. For sequences, it associates the same filament across consecutive frames.
+\item Express stores the resulting records and returns the necessary information to the browser.
+\item FastAPI evaluates area drops away from the solar limb and retrieves time-matched coronagraph frames through Helioviewer (observation UTC time through six hours later).
+\item Express persists potential eruption alerts and broadcasts them through Socket.io.
+\item React displays synchronized imagery, overlays, measurements and alert history. PapaParse generates CSV exports in the browser; JSON serialization provides JSON downloads.
+\end{enumerate}
+
+\subsection{Service interfaces}
+\begin{tabularx}{\textwidth}{@{}p{0.39\textwidth}Y@{}}
+\toprule
+Interface & Function \\
+\midrule
+\texttt{POST /api/auth/login} & Planned user authentication at the Express gateway. \\
+\texttt{POST /api/observations} & Planned submission of a single solar observation. \\
+\texttt{POST /api/observations/sequence} & Planned upload of a timestamped sequence. \\
+\texttt{POST /predict} & Planned request for single-frame processing in FastAPI. \\
+\texttt{POST /predict/sequence} & Planned request for multi-frame processing in FastAPI. \\
+\texttt{GET /api/health} & Route used by the included infrastructure demonstration to check gateway availability. \\
+\texttt{POST /api/flow-test} & Demonstration route that checks PostgreSQL, the shared volume, and the FastAPI service. \\
+\bottomrule
+\end{tabularx}
+
+\section{Database Design}
+The design in Snapshot 1 contains user, observation, and filament-mask records. Snapshot 2 adds a track table to associate observations of the same filament across multiple frames. Snapshot 3 adds eruption alerts; Snapshot 4 exposes their history and read state.
+
+\begin{tabularx}{\textwidth}{@{}p{0.26\textwidth}Y@{}}
+\toprule
+Table & Main fields and relationships \\
+\midrule
+\texttt{users} & Unique user ID, email, password hash, creation time. Each user may own multiple observations and tracks. \\
+\texttt{observations} & Observation ID, user ID, source, filename, stored file path, timestamp, and optional sequence group. \\
+\texttt{filament\_masks} & Mask ID, observation ID, optional track ID, instance index, area, confidence, bounding box, polygon coordinates, spine length, barb count, and chirality. \\
+\texttt{filament\_tracks} & Track ID, user ID, label, dominant chirality, first and last observation times, and frame count. \\
+\texttt{eruption\_alerts} & Alert ID, observation and track references, severity, area-drop percentage, coronagraph URLs and read state (proposed field). \\
+\bottomrule
+\end{tabularx}
+
+Files are stored in a Docker volume rather than as large binary values in the database. Foreign keys establish ownership and relationships between records. In a full implementation, deleting an observation would also require removal of the associated file; deleting a database row alone does not delete an image from the volume.
+
+\section{Snapshot Progression}
+\begin{tabularx}{\textwidth}{@{}p{0.19\textwidth}Y@{}}
+\toprule
+Snapshot & Design focus \\
+\midrule
+1 & One solar image, basic upload or sample selection, single-frame segmentation, mask display, and instance details. \\
+2 & Timestamped sequences, filament tracking, spine and barb measurements, chirality labels, timeline controls, and charts. \\
+3 & SOHO/LASCO synchronization, area-drop detection, eruption alerts and WebSocket notifications. \\
+4 & CSV/JSON telemetry export, alert history and navigation to triggering frames. \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Future work}
+Beyond Snapshot 4, the proposed extensions are 3D magnetic flux rope reconstruction, magnetogram and flare coupling, email/webhook notifications, and human-in-the-loop model retraining.
+
+\section{Docker Configuration}
+\subsection{Services and networking}
+Docker Compose defines four services: \texttt{frontend}, \texttt{api}, \texttt{inference}, and \texttt{db}. The web frontend is exposed on \texttt{localhost:8080}. The other services communicate over an internal Docker network and are not published directly to the host.
+
+The \texttt{postgres-data} volume stores database files. The \texttt{solar-uploads} volume is shared between Express (read/write) and FastAPI (read-only). Container health checks and \texttt{depends\_on} conditions order startup after the services become available.
+
+\subsection{Local flow demonstration}
+A separate, minimal project accompanies the design to show how the containers communicate. Its flow is:
+\begin{center}
+\texttt{Browser -> Nginx -> Express -> PostgreSQL}\\
+\texttt{\phantom{Browser -> Nginx -> }Express -> shared volume -> FastAPI}
+\end{center}
+Clicking \emph{Check service flow} calls the Express gateway. The gateway queries PostgreSQL, writes a JSON marker to the shared volume, and requests that FastAPI read it. A successful response confirms connectivity among these components. This demonstration does not contain a trained segmentation model or perform solar-image processing.
+
+\subsection{Startup commands}
+Run the following commands from the directory containing \texttt{docker-compose.yml}:
+\begin{verbatim}
+cp .env.example .env
+# Set POSTGRES_PASSWORD in the .env file.
+docker compose config -q
+docker compose up --build -d
+docker compose ps
+\end{verbatim}
+Open \url{http://localhost:8080} to run the flow check. Stop the containers using \texttt{docker compose down}; named volumes remain available for subsequent runs.
+
+\section{Verification}
+Planned application tests include synchronized timeline playback, threshold-based alerts, alert history navigation, read-state persistence, and CSV/JSON export accuracy. These are separate from the infrastructure checks.
+The Docker flow should be checked by confirming that all four services start, the frontend loads, PostgreSQL responds, and FastAPI can read the shared-volume marker. Evidence should include \texttt{docker compose ps} and the browser's flow-check response. These checks verify infrastructure communication only; scientific image processing, authentication, and prediction would need separate implementation and testing.
+
+\section{References}
+\begin{enumerate}
+\item Group 1, \emph{Software Design Document}, Snapshots 1--4.
+\item Group 1, \emph{Software Requirements Specification}, Snapshots 1--4.
+\item Group 1, \emph{Solar Filament Segmentation Workflow}.
+\item National Solar Observatory, \emph{GONG Data Resources}: \url{https://gong2.nso.edu/}.
+\item Kaggle, \emph{Solar Filament Segmentation Challenge 2026}: \url{https://www.kaggle.com/competitions/filament-segmentation-2026/overview}.
+\item Docker, \emph{Compose Documentation}: \url{https://docs.docker.com/compose/}.
+\end{enumerate}
+\end{document}
