@@ -1,0 +1,177 @@
+\documentclass[12pt]{article}
+\usepackage{graphicx} % Required for inserting images
+\usepackage[a4paper,width=150mm,top=25mm,bottom=25mm]{geometry}
+\usepackage{hyperref}
+\usepackage{array}
+
+
+\title{\textbf{Software Requirement Specification}}
+\author{\textbf{Solar Filament Segmentation (SFS)}\\Group 1:\\Michael Joseph Buenagua, Salman Ali, Kassandra Ali, \\Jasper Chan, Jayden Luong}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\hline
+
+\newpage
+\maketitle
+\tableofcontents
+\newpage
+
+\begin{table}[h]
+    \centering
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{|c|>{\centering\arraybackslash}p{8cm}|c|}
+        \hline
+        \textbf{Date} & \textbf{Reason for Changes} & \textbf{Version} \\
+        \hline
+        6/4/26   & Update for snapshot 1 & 1.0 \\
+        \hline
+        8/4/26   & Update for snapshot 2: Implemented multi-instance frame analysis pipeline feature & 2.0 \\
+        \hline
+        10/18/26 & Update for snapshot 3: Synced with SOHO/LASCO coronagraph feed & 3.0 \\
+        \hline
+                 & Update for snapshot 4 & 4.0 \\
+        \hline
+    \end{tabular}
+\end{table}
+\newpage
+
+\section{Introduction}
+\subsection{Purpose}
+This document provides a defines the functional, interface, performance, and compliance requirements for \textbf{(SFS) Solar Filament Segmentation}.
+
+\subsection{Intended Audience}
+This document was intended for a multitude of audiences whom may be concerned with \textbf{SFS}. Intended audiences are as follows:
+\begin{itemize}
+    \item Development Team: Those who will or actively work on \textbf{SFS} and understand its technicalities and specifications and how to bring them to fruition. Includes Software Engineers, Data Engineers, Network Engineers, Quality-Control Team, etc.
+    \item Project Managers: Those who require detailed descriptions of how said technicalities and components interact to fulfill project requirements and quotas.
+    \item End-Users: Those whom \textbf{SFS} is made for, to help visualize solar filament segmentation evolution and to help predict solar CME activity, i.e. Space Weather Forecasters, Data Scientists, Physicists, etc.
+\end{itemize}
+
+\subsection{Overview}
+\indent \textbf{SFS} is a web-hosted, full-stack solar telemetry and machine learning platform designed to automate instance-level segmentation, morphological analysis, and eruption monitoring of solar filaments present in the Sun. The system takes full-disk ground-based Hydrogen-Alpha ($H\alpha$) solar observations from the \textbf{National Solar Observatory's (NSO) Global Oscillation Network Group (GONG)} and processes them through a multi-stage computer vision pipeline.
+\\
+\indent The main purpose of this application is to replace the manual and often time-intensive solar filament cataloging with a reproducible, automated dashboard for solar physicists, space weather researchers, and students.
+\\
+\indent SFS utilizes domain-specific solar preprocessing together with a topology-aware instance segmentation model trained on the \textbf{Manually Annotated GONG Filaments in H-Alpha Observations (MAGFiLO)} dataset.
+\\
+\indent The application sets out to fulfill several goals:
+\begin{itemize}
+    \item \textbf{Automated Instance Segmentation}: Accurately isolate individual solar filaments from background chromospheric noise, limb darkening, and dark sunspots without fragmenting continuous magnetic structures or erasing fine-scale barbs.
+    \item \textbf{Quantitative Morphology and Chirality Extraction}: Transform raw segmentation masks into actionable physical metrics.
+    \item \textbf{Temporal Instability and Precursor Tracking}: Link filament instances across time-series dataset frames to detect rapid structural shearing, writhing, or sudden disappearance prior to eruption.
+    \item \textbf{CME Visualization}: Synchronizes $\text{H}\alpha$ disk telemetry with space-based coronagraph imagery from the \textbf{NASA/ESA Solar and Heliospheric Observatory (SOHO)} and \textbf{Large Angle and Spectrometric Coronagraph (LASCO instrument)}, allowing users to visually trace a magnetic filament from surface destabilization to interplanetary CME propagation in the form of animation.
+\end{itemize}
+
+\section{External Interface Requirements}
+\subsection{User Interface}
+\subsubsection{Authentication Page}
+\begin{itemize}
+        \item \textbf{Layout}: Centered authentication card styled over a dark-mode backdrop
+        \begin{itemize}
+            \item further styling such as Navbar implementation, logo, etc to be determined...
+        \end{itemize}
+\end{itemize}
+\begin{enumerate}
+    \item \texttt{/login}
+    \begin{itemize}
+        \item Input fields for email and login
+        \item Submit button for credentials
+        \item Register button for users without an account, redirects to \texttt{/register}
+    \end{itemize}
+    \item \texttt{/register}
+    \begin{itemize}
+        \item Input fields for email and login
+        \item Submit button for credentials
+    \end{itemize}
+\end{enumerate}
+
+\subsubsection{Dashboard Page}
+\begin{itemize}
+    \item \textbf{Navigation Bar}: Displays a live \textbf{Alert Status Indicator} badge, and logout controls
+    \item \textbf{Ingestion Panel}:
+    \begin{itemize}
+        \item Drag-and-drop single image file upload zone (\texttt{.fits} and \texttt{.png})
+        \item Batch Sequence Upload control allowing users to ingest multiple time-stamped $\text{H}\alpha$ frames simultaneously
+        \item Dropdown selector of pre-loaded \textbf{NSO GONG} single frames and multi-hour sample sequences
+    \end{itemize}
+    
+    \item \textbf{Detected Filaments \& Track List}:
+    \begin{itemize}
+        \item Displays segmented filament instances grouped by observation sequence or individual frame, showing timestamps and active track counts
+        \item Selecting a filament highlights its persistent track identity across all frames in the sequence
+    \end{itemize}
+    
+    \item \textbf{Render Canvas \& Timeline Controls}: Embedded interactive graphics window that:
+    \begin{itemize}
+        \item Renders the $\text{H}\alpha$ solar disk image with pan and zoom navigation
+        \item Draws color-coded polygon overlays over detected filaments alongside toggleable overlays for \textbf{Spine Skeletons} and \textbf{Barb Vectors}
+        \item Provides a \textbf{Coronagraph Sync Toggle} that splits the viewport side-by-side to display time-matched \textbf{SOHO LASCO C2/C3} imagery synchronized with the active timestamp
+        \item Provides mask opacity, confidence threshold, and \textbf{Alert Sensitivity} sliders (configuring the minimum pixel area-drop percentage for \textit{Disparition Brusque} warnings)
+        \item Displays a hover tooltip and telemetry panel detailing instance/track ID, pixel area, spine length, barb count, and inferred chirality, paired with time-series evolution charts
+        \item Includes timeline playback controls (Play/Pause, playback speed selector, and frame-step buttons) that drive both the $\text{H}\alpha$ and coronagraph views simultaneously
+    \end{itemize}
+\end{itemize}
+\subsection{Software Interface}
+\begin{itemize}
+    \item \textbf{Client-to-Gateway REST API:} The React frontend shall communicate exclusively with the Node.js/Express gateway over HTTP/HTTPS using JSON payloads and \texttt{multipart/form-data} for single and batch image uploads, authenticated via Bearer JSON Web Tokens (JWT)
+    \item \textbf{Real-Time WebSocket Interface:} The Express gateway shall broadcast \textit{Disparition Brusque} eruption alerts to authenticated browser clients via \texttt{Socket.io}
+    \item \textbf{Gateway-to-ML Inference API:} The Express gateway shall dispatch single frames (\texttt{POST /predict}) and chronologically ordered frame batches (\texttt{POST /predict/sequence}) to the Python FastAPI microservice over an internal Docker bridge network, receiving structured JSON payloads containing instance masks, medial-axis spine coordinates, barb counts, chirality labels, and persistent cross-frame \texttt{track\_id} assignments
+    \item \textbf{External Coronagraph API Interface:} The FastAPI microservice shall query the NASA/ESA \textbf{Helioviewer API} (\texttt{hvpy} / \texttt{sunpy}) using observation UTC timestamps ($T_0$ to $T+6\,\text{h}$) to retrieve time-matched \textbf{SOHO LASCO C2/C3} coronagraph frames
+    \item \textbf{Database Interface:} The Express gateway shall persist user accounts (\texttt{users}), observation metadata (\texttt{observations}), cross-frame filament tracks (\texttt{filament\_tracks}), per-frame mask geometries (\texttt{filament\_masks}), and lift-off warnings (\texttt{eruption\_alerts}) in \textbf{PostgreSQL} using parameterized SQL queries with referential integrity constraints
+    \item \textbf{Scientific Data Formats:} The ML preprocessing pipeline shall parse astronomical FITS headers via \texttt{astropy} and standard raster images via \texttt{OpenCV}, applying radial limb-darkening normalization prior to model inference
+\end{itemize}
+
+\section{Legal and Ethical Considerations}
+\subsection{User Data Privacy and Retention}
+\indent Users will be informed of any and all user data collected and how it is utilized.
+\begin{itemize}
+    \item \textbf{Data Minimization:} \textbf{SFS} collects only the minimum personally identifiable information required for workspace isolation:
+    \begin{itemize}
+        \item User Email Address
+        \item Encrypted Password Hash
+    \end{itemize}
+    No location tracking, third-party advertising cookies, or behavioral profiling is utilized.
+    \item \textbf{User Content Ownership \& Deletion:} Uploaded solar observations, derived masks, tracked filament histories, and alert logs remain private to the uploading user's account. Deleting a user account or observation record immediately cascades to purge associated database records and uploaded files from server volumes.
+\end{itemize}
+
+\subsection{Open-Data Licensing \& Attribution}
+\begin{itemize}
+    \item \textbf{NSO GONG, MAGFiLO \& NASA/ESA SOHO Compliance:} All sample solar observations, training annotations, and external coronagraph frames comply with National Solar Observatory (NSO) and NASA/ESA SOHO open-access scientific data policies. Proper attribution to NSO/GONG, MAGFiLO, and the Helioviewer Project shall be maintained in the user manual and interface footer.
+\end{itemize}
+\subsection{Ethical \& Operational Risk Mitigation}
+\begin{itemize}
+    \item \textbf{Scientific Decision-Support Disclaimer:} Solar filament segmentation, chirality inference, and eruption indicators carry inherent statistical uncertainty due to ground-based atmospheric seeing conditions and solar limb distortion. \textbf{SFS} is strictly an academic research and visualization tool and shall not be used as a sole source for operational satellite, aviation, or power-grid safety decisions. A visible disclaimer noting that outputs do not constitute official NOAA Space Weather Prediction Center (SWPC) advisories shall remain present in the application documentation.
+    \item \textbf{Model Bias \& Classification Uncertainty:} Confidence thresholds remain user-adjustable on the dashboard, and automated chirality classification must explicitly support an \texttt{Ambiguous} state when barb angles are obscured by low resolution or solar limb foreshortening rather than forcing a binary \texttt{Dextral}/\texttt{Sinistral} label.
+    \item \textbf{False-Positive Alert Mitigation:} Because cloud cover, atmospheric turbulence, or solar rotation near the limb can mimic a sudden drop in segmented pixel area, \textit{Disparition Brusque} alert banners shall display the exact calculated area-drop percentage and allow user-tunable alert sensitivity rather than presenting warnings as confirmed CME emergencies.
+\end{itemize}
+
+\newpage
+
+\section*{Glossary}
+\addcontentsline{toc}{section}{Glossary}
+\begin{description}
+    \item[\textbf{API}] - Application Programming Interface
+    \item[\textbf{Chirality}] - Magnetic handedness of a solar filament (\texttt{Dextral} or \texttt{Sinistral}), inferred from peripheral barb orientation relative to the central spine
+    \item[\textbf{CLAHE}] - Contrast-Limited Adaptive Histogram Equalization
+    \item[\textbf{CME}] - Coronal Mass Ejection
+    \item[\textbf{Coronagraph (SOHO/LASCO)}] - Specialized space-based telescope that blocks the Sun's bright surface to observe faint coronal plasma and expanding CMEs
+    \item[\textbf{Disparition Brusque}] - Sudden disappearance of a solar filament from $\text{H}\alpha$ imagery, typically indicating plasma heating and eruption into a CME
+    \item[\textbf{FITS}] - Flexible Image Transport System (standard astronomical image file format)
+    \item[\textbf{GONG}] - Global Oscillation Network Group (ground-based solar telescope network)
+    \item[\textbf{$\text{H}\alpha$}] - Hydrogen-Alpha spectral line ($656.28\,\text{nm}$), used to observe the solar chromosphere
+    \item[\textbf{Hungarian Algorithm}] - Combinatorial bipartite matching algorithm used to link identical filaments across consecutive frames without ID-switching
+    \item[\textbf{IoU}] - Intersection over Union (spatial overlap ratio between two bounding boxes or masks)
+    \item[\textbf{JSON}] - JavaScript Object Notation
+    \item[\textbf{JWT}] - JSON Web Token (used for stateless user authentication)
+    \item[\textbf{MAGFiLO}] - Manually Annotated GONG Filaments in H-Alpha Observations dataset
+    \item[\textbf{Medial Axis}] - 1-pixel topological centerline skeleton extracted from a binary filament mask
+    \item[\textbf{NSO}] - National Solar Observatory
+    \item[\textbf{REST}] - Representational State Transfer
+    \item[\textbf{WebSocket (\texttt{Socket.io})}] - Persistent, bidirectional communication protocol allowing the server to push real-time eruption alerts to connected browser clients
+\end{description}
+
+\end{document}
