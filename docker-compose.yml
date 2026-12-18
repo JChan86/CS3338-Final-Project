@@ -1,0 +1,79 @@
+# CS 3338 Group 1 — proposed SFS platform, minimal infrastructure-only flow scaffold.
+# No solar detection model, login, user upload workflow, or scientific visualization is implemented.
+name: cs3338-sfs
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: sfs
+      POSTGRES_USER: sfs_demo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Create a local .env from .env.example}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sfs_demo -d sfs"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+    networks: [internal]
+
+  inference:
+    build: ./inference
+    environment:
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - solar-uploads:/app/uploads:ro
+    expose: ["8100"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health',timeout=3).read()"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 5s
+    networks: [internal]
+
+  api:
+    build: ./api
+    environment:
+      PORT: "3000"
+      DATABASE_URL: postgres://sfs_demo:${POSTGRES_PASSWORD:?Create a local .env}@db:5432/sfs
+      INFERENCE_URL: http://inference:8100
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - solar-uploads:/app/uploads
+    expose: ["3000"]
+    depends_on:
+      db:
+        condition: service_healthy
+      inference:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 5s
+    networks: [internal]
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 4s
+      retries: 6
+    networks: [internal]
+
+volumes:
+  postgres-data: {}
+  solar-uploads: {}
+
+networks:
+  internal: {}

@@ -1,0 +1,9 @@
+{
+  "name": "sfs-api-flow-demo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Infrastructure-only Node/Express gateway, not the solar application",
+  "type": "module",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "express": "4.21.2", "pg": "8.14.1" }
+}
