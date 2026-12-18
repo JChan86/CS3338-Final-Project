@@ -1,0 +1,203 @@
+\documentclass[12pt]{article}
+\usepackage{graphicx} % Required for inserting images
+\usepackage[a4paper,width=150mm,top=25mm,bottom=25mm]{geometry}
+\usepackage{hyperref}
+\usepackage{array}
+
+\title{\textbf{Software Design Document}}
+\author{\textbf{Solar Filament Segmentation (SFS)}\\Group 1:\\Michael Joseph Buenagua, Salman Ali, Kassandra Ali, \\Jasper Chan, Jayden Luong}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\hline
+
+\newpage
+\maketitle
+\tableofcontents
+\newpage
+
+\begin{table}[h]
+    \centering
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{|c|>{\centering\arraybackslash}p{8cm}|c|}
+        \hline
+        \textbf{Date} & \textbf{Reason for Changes} & \textbf{Version} \\
+        \hline
+        6/4/26   & Update for snapshot 1 & 1.0 \\
+        \hline
+        8/4/26   & Update for snapshot 2: Implemented multi-instance frame analysis pipeline feature & 2.0 \\
+        \hline
+         & Update for snapshot 3 & 3.0 \\
+        \hline
+         & Update for snapshot 4 & 4.0 \\
+        \hline
+    \end{tabular}
+\end{table}
+\newpage
+
+\section{Introduction}
+
+\subsection{Purpose}
+This document provides a detailed description of \textbf{SFS} for Group 1's 3338 Final Project. The document will cover system architecture, implementation, and user interface.
+
+\subsection{Intended Audience}
+This document was intended for a multitude of audiences whom may be concerned with \textbf{SFS}. Intended audiences are as follows:
+\begin{itemize}
+    \item Development Team: Those who will or actively work on \textbf{SFS} and understand its technicalities and specifications and how to bring them to fruition. Includes Software Engineers, Data Engineers, Network Engineers, etc.
+    \item Project Managers: Those who require detailed descriptions of how said technicalities and components interact to fulfill project requirements and quotas.
+    \item End-Users: Those whom \textbf{SFS} is made for, to help visualize solar filament segmentation evolution and to help predict solar CME activity, i.e. Space Weather Forecasters, Data Scientists, Physicists, etc.
+\end{itemize}
+
+\subsection{Overview}
+\indent \textbf{SFS} is a web-hosted, full-stack solar telemetry and machine learning platform designed to automate instance-level segmentation, morphological analysis, and eruption monitoring of solar filaments present in the Sun. The system takes full-disk ground-based Hydrogen-Alpha ($H\alpha$) solar observations from the \textbf{National Solar Observatory's (NSO) Global Oscillation Network Group (GONG)} and processes them through a multi-stage computer vision pipeline.
+\\
+\indent The main purpose of this application is to replace the manual and often time-intensive solar filament cataloging with a reproducible, automated dashboard for solar physicists, space weather researchers, and students.
+\\
+\indent SFS utilizes domain-specific solar preprocessing together with a topology-aware instance segmentation model trained on the \textbf{Manually Annotated GONG Filaments in H-Alpha Observations (MAGFiLO)} dataset.
+\\
+\indent The application sets out to fulfill several goals:
+\begin{itemize}
+    \item \textbf{Automated Instance Segmentation}: Accurately isolate individual solar filaments from background chromospheric noise, limb darkening, and dark sunspots without fragmenting continuous magnetic structures or erasing fine-scale barbs.
+    \item \textbf{Quantitative Morphology and Chirality Extraction}: Transform raw segmentation masks into actionable physical metrics.
+    \item \textbf{Temporal Instability and Precursor Tracking}: Link filament instances across time-series dataset frames to detect rapid structural shearing, writhing, or sudden disappearance prior to eruption.
+    \item \textbf{CME Visualization}: Synchronizes $\text{H}\alpha$ disk telemetry with space-based coronagraph imagery from the \textbf{NASA/ESA Solar and Heliospheric Observatory (SOHO)} and \textbf{Large Angle and Spectrometric Coronagraph (LASCO instrument)}, allowing users to visually trace a magnetic filament from surface destabilization to interplanetary CME propagation in the form of animation.
+\end{itemize}
+
+\section{System Architecture}
+
+\subsection{System Workflow}
+In the \texttt{\textbf{v2.0}} release, \textbf{SFS} expands from single-frame segmentation into a multi-frame temporal sequence and analysis pipeline, allowing the user to upload batches of time-stamped images at a time. The workflow will work as follows:
+\begin{enumerate}
+    \item \textbf{Authentication and Session}: End-users can log into the REACT cilent via NGINX and the Node.js/Express gateway, receiving a signed JSON Web Token for the authorized user
+    \item \textbf{Observation Upload}: The user uploads a single full-disk Hydrogen-Alpha ($H\alpha$) solar image, a sequential series of timestamped observations, or selects pre-loaded frames from the National Solar Observatory (NSO) GONG archive.
+    \item \textbf{Storage}: The uploaded image file is then stored in the Docker volume instead of the database and referenced by file path to avoid database bloat. Recorded information is stored into the PostgreSQL \texttt{observations} table
+    \item \textbf{Preprocessing}: The Express API then forwards the file path to the Python ML service, which applies the radial limb-darkening correction, and CLAHE enhancement
+    \item \textbf{Instance Segmentation}: The preprocessed image is passed through a segmentation model (\texttt{Mask2Former} and then trained on the \textbf{MAGFiLO} dataset. The model outputs statistical metrics on each detected solar filament
+    \item \textbf{Medial-Axis Skeletonization and Barb/Chirality Extraction}: For each predicted mask, FastAPI computes a 1-pixel morphological skeleton using \texttt{scikit-image}, measures spine length, detects peripheral barb junctions, and classifies magnetic chirality (Dextral, Sinistral, or Ambiguous) based on barb bearing angles relative to the main spine
+    \item \textbf{Frame to Frame Instance Tracking}: Across consecutive frames ($t \rightarrow t+1$), FastAPI builds a cost matrix combining \textbf{centroid distance}, \textbf{bounding-box IoU}, and \textbf{spine-length similarity}, solving optimal assignment via the \textbf{Hungarian algorithm} (\texttt{scipy.optimize.linear\_sum\_assignment}). This matches the images that are uploaded together to make sure they stay consistent.
+    \item \textbf{Visualization}: The summary metrics and coordinates of the single filament are then stored in \texttt{filament\_masks} and forwarded back to the frontend to be rendered on a basic canvas. Summary metrics of multi-frame bundles are stored in a new database table \texttt{filament\_tracks}
+\end{enumerate}
+
+\subsection{Component Breakdown}
+\subsubsection{Container}
+\begin{itemize}
+    \item \textbf{Docker Compose}
+\end{itemize}
+\subsubsection{Frontend}
+\begin{itemize}
+    \item \textbf{Web App Framework} - REACT / JavaScript
+    \item \textbf{Graphic Render Framework / Library} - \texttt{react-konva} to render toggleable Medial-Axis Spine Polylines and Barb Vectors atop each polygon mask, using color-coded styling keyed by persistent \texttt{track\_id}
+    \item \textbf{Telemetry Charts} - (\texttt{Recharts}): Renders interactive time-series charts displaying spine length, pixel area, and barb count evolution for any selected filament track.
+\end{itemize}
+\subsubsection{Backend}
+\begin{itemize}
+    \item \textbf{API Gateway (\texttt{Node.js} + \texttt{Express.js}):} Handles JWT authentication, chronological batch ingestion, and database persistence.
+    \item \textbf{ML \& Morphological Engine (\texttt{Python 3.11} + \texttt{FastAPI}):} Combines \texttt{PyTorch} (\texttt{timm}) for Mask2Former inference, \texttt{scikit-image} for medial-axis skeletonization and barb angle detection, and \texttt{scipy.optimize.linear\_sum\_assignment} for cross-frame instance tracking.
+    \item \textbf{Relational Database (\texttt{PostgresSQL}):} Persists user accounts (\texttt{users}), observation frames (\texttt{observations}), cross-frame filament identities (\texttt{filament\_tracks}), and per-frame mask geometries (\texttt{filament\_masks}).
+\end{itemize}
+\textit{Further capability extension under progress}
+
+\section{User Interface}
+\subsection{Breakdown}
+As of \texttt{v2.0} release, \textbf{SFS} frontend retains its previous layout while adding further integrated controls for the rendering window, making it more interactive.
+\begin{enumerate}
+    \item \textbf{Authentication Page (\texttt{/login} and \texttt{/register}):}
+    \begin{itemize}
+        \item Layout:
+        \begin{itemize}
+            \item Centered authentication card styled over a dark-mode backdrop
+        \end{itemize}
+        \item Controls:
+        \begin{itemize}
+            \item Email and password inputs with client-side validation
+            \item Submit button that sends credentials
+        \end{itemize}
+    \end{itemize}
+    \item \textbf{Dashboard (\texttt{/dashboard})}
+    \begin{itemize}
+        \item Navigation Bar
+
+        \item Ingestion Panel:
+        \begin{itemize}
+            \item Drag-and-Drop image file zone
+            \item Dropdown of pre-loaded \textbf{NSO GONG} sample frames
+            \item Batch Sequence Upload button to allow multiple time-stamped frame sequences
+        \end{itemize}
+
+        \item Detected Filaments List:
+        \begin{itemize}
+            \item List of segmented instances
+            \item Groups observations by sequence or individual frame, showing timestamp and active track count
+        \end{itemize}
+
+        \item Render Canvas
+        \begin{itemize}
+            \item Renders $H\alpha$ solar disk image
+            \item Renders polygon masks, spine centerlines, and barb vectors in real time as frames advance
+            \item Adds toggle switches for Spine Skeletons and Barb Vectors alongside the existing mask opacity and confidence sliders
+            \item Clicking a filament highlights its persistent track across all frames in the sequence
+            \item Play/Pause Controls, Playback speed, frame step button
+        \end{itemize}
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Database Design}
+\indent\textbf{SFS} uses a relational schema in PostgreSQL to store user accounts, observation metadata, and serialized filament segmentation outputs. Raw image file uploads remain on the shared \texttt{solar-uploads} Docker volume and are referenced by file path.
+
+\subsubsection{Entity Relationships}
+\begin{itemize}
+    \item \textbf{\texttt{users} $\rightarrow$ \texttt{observations} (One-to-Many):} Each user owns zero or more uploaded or sample solar observations (\texttt{ON DELETE CASCADE}).
+    \item \textbf{\texttt{users} $\rightarrow$ \texttt{filament\_tracks} (One-to-Many):} Each persistent physical filament track belongs to a user's workspace (\texttt{ON DELETE CASCADE}).
+    \item \textbf{\texttt{observations} $\rightarrow$ \texttt{filament\_masks} (One-to-Many):} Each individual observation frame contains zero or more detected filament mask records (\texttt{ON DELETE CASCADE}).
+    \item \textbf{\texttt{filament\_tracks} $\rightarrow$ \texttt{filament\_masks} (One-to-Many):} A persistent track links corresponding per-frame masks across sequential timestamps (\texttt{ON DELETE SET NULL}).
+\end{itemize}
+
+\hspace*{-1.5cm}\includegraphics[scale=0.8]{tablesv2.png}
+
+\begin{itemize}
+    \item \texttt{users}: stores authentication credentials for every user
+    \item \texttt{observations}: tracks uploaded $H\alpha$ frames
+    \item \texttt{filament\_masks}: stores segmentation results and metrics for every filament instance
+    \item \texttt{filament\_tracks}: groups matched filament masks across consecutive frames to track persistent identities, lifespan timestamps, and dominant chirality
+\end{itemize}
+
+\newpage
+\section*{Glossary}
+\addcontentsline{toc}{section}{Glossary}
+\begin{description}
+    \item[\textbf{CME}] - Coronal Mass Ejection; a large-scale eruption of magnetized plasma from the Sun's corona into interplanetary space \cite{prominence}.
+    \item[\textbf{NSO}] - National Solar Observatory; the U.S. research organization operating ground-based solar telescope networks \cite{gong}.
+    \item[\textbf{GONG}] - Global Oscillation Network Group; a worldwide network of six ground-based solar telescopes capturing continuous full-disk $\text{H}\alpha$ observations \cite{gong}.
+    \item[\textbf{MAGFiLO}] - Manually Annotated GONG Filaments in H-Alpha Observations; the benchmark solar dataset used to train and evaluate filament segmentation models \cite{kaggle}.
+    \item[\textbf{Hydrogen-Alpha ($\text{H}\alpha$)}] - A specific deep-red visible spectral line ($656.28\,\text{nm}$) emitted by hydrogen atoms, ideal for imaging cool, dense solar filaments against the bright chromosphere \cite{prominence}.
+    \item[\textbf{Filament Spine}] - The central, elongated main axis of a solar filament that traces the underlying magnetic polarity inversion line \cite{prominence}.
+    \item[\textbf{Filament Barbs}] - Thin, thread-like lateral structures branching off a filament's main spine toward the solar surface, whose orientation reveals magnetic chirality \cite{prominence}.
+    \item[\textbf{Chirality (Dextral / Sinistral)}] - The magnetic handedness or twist direction of a solar filament, determined by whether barbs veer to the right (dextral) or left (sinistral) when viewed from the positive-polarity side \cite{prominence}.
+    \item[\textbf{Instance Segmentation}] - A computer vision task that detects individual objects in an image and assigns a distinct pixel-level mask and unique ID to each separate instance \cite{mask2former}.
+    \item[\textbf{Mask2Former}] - A transformer-based universal image segmentation architecture that uses masked cross-attention to predict instance masks and class labels \cite{mask2former}.
+    \item[\textbf{CLAHE}] - Contrast-Limited Adaptive Histogram Equalization; an image preprocessing technique that enhances local contrast in dim or limb-darkened regions without over-amplifying background noise \cite{clahe}.
+    \item[\textbf{Limb Darkening}] - An optical effect in which the outer edge (limb) of the solar disk appears dimmer than the center, corrected prior to segmentation so peripheral filaments are not missed \cite{gong}.
+    \item[\textbf{Medial-Axis Skeletonization}] - A morphological thinning algorithm that reduces a 2D binary filament mask to a 1-pixel-wide centerline skeleton to measure spine length and detect barb junctions \cite{skimage}.
+    \item[\textbf{Centroid Distance}] - How far the center $(x,y)$ of the filament moved between frames. Since the Sun rotates predictably, the same filament won't jump across the entire disk in an hour \cite{mask2former}
+    \item[\textbf{Bounding-Box IoU}] - Intersection over Union; How much the rectangle around the filament in Frame $t$ overlaps with the rectangle in Frame $t+1$ ($0=$ no overlap, $1=$ identical box) \cite{mask2former}.
+    \item[\textbf{Spine-Length Similarity}] - A normalized difference metric comparing the extracted medial-axis spine lengths of candidate filament pairs across consecutive frames to prevent matching long spines with small nearby fragments.
+    \item[\textbf{Hungarian Algorithm}] - A combinatorial optimization method that solves minimum-cost bipartite matching across all detected filaments between frame $t$ and frame $t+1$ simultaneously without ID-switching \cite{hungarian}.
+\end{description}
+
+\newpage
+
+\addcontentsline{toc}{section}{References}
+\begin{thebibliography}{9}
+    \bibitem{prominence} Wikipedia, ``Solar prominence,'' \href{https://en.wikipedia.org/wiki/Solar_prominence}{https://en.wikipedia.org/wiki/Solar\_prominence}
+    \bibitem{kaggle} Kaggle, ``Solar Filament Segmentation Challenge 2026,'' \href{https://www.kaggle.com/competitions/filament-segmentation-2026/}{https://www.kaggle.com/competitions/filament-segmentation-2026/}
+    \bibitem{gong} National Solar Observatory (NSO), ``GONG H-Alpha Data Archive,'' \href{https://gong2.nso.edu/}{https://gong2.nso.edu/}
+    \bibitem{mask2former} B. Cheng et al., ``Masked-attention Mask Transformer for Universal Image Segmentation (Mask2Former),'' \textit{CVPR}, 2022. \href{https://arxiv.org/abs/2112.01527}{https://arxiv.org/abs/2112.01527}
+    \bibitem{clahe} K. Zuiderveld, ``Contrast Limited Adaptive Histogram Equalization,'' \textit{Graphics Gems IV}, 1994. \href{https://en.wikipedia.org/wiki/Adaptive_histogram_equalization}{https://en.wikipedia.org/wiki/Adaptive\_histogram\_equalization}
+    \bibitem{skimage} scikit-image Documentation, ``Skeletonize and Medial Axis Transform,'' \href{https://scikit-image.org/docs/stable/auto_examples/edges/plot_skeleton.html}{https://scikit-image.org/docs/stable/auto\_examples/edges/plot\_skeleton.html}
+    \bibitem{hungarian} SciPy Documentation, ``\texttt{scipy.optimize.linear\_sum\_assignment},'' \href{https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.linear_sum_assignment.html}{https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.linear\_sum\_assignment.html}
+\end{thebibliography}
+
+\end{document}
