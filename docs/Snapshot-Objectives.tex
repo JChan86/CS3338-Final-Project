@@ -45,7 +45,7 @@ to be updated including:
 
 \subsection{Goals}
 
-The goal of Snapshot 2 is to make progress on the project documentation and plan out more of the proposed system. This includes updating the SDD and SRS, working on the Design Specification and README, and figuring out how the different parts of the system will work together.
+The goal of Snapshot 2 is to make progress on the project documentation and plan out more of the proposed system. This includes updating the SDD and SRS, working on the Design Specification and README, and deciding how the different parts of the system will work together.
 
 \subsection{Completed Work}
 
@@ -65,7 +65,7 @@ The following tasks have been completed or started:
 
     \item Created a draft of the README explaining the project's purpose, intended users, proposed features, architecture, and project setup.
 
-    \item Created a proposed Docker Compose architecture which includes four services: frontend, API, inference, and PostgreSQL database.
+    \item Created a proposed Docker Compose architecture with four services: frontend, API, inference, and PostgreSQL database.
 
     \item Planned container communication, shared volumes, health checks, and environment variable configuration for the proposed Docker setup.
 
@@ -80,9 +80,9 @@ The following tasks still need to be completed:
 
     \item Continue improving and finalizing the Design Specification.
 
-    \item Finish the README and user manual as both are currently still drafts.
+    \item Finish the README and user manual.
 
-    \item Figure out which should be used, etiher Node.js or Python.
+    \item Confirm the proposed system architecture with the group.
 
     \item Review and test the Docker infrastructure scaffold.
 
@@ -94,5 +94,113 @@ The following tasks still need to be completed:
 
     \item Prepare the remaining project documentation and presentation.
 
+\end{itemize}
+
+\newpage
+
+\section{Snapshot 3: System Design and Project Progress 10/18/26}
+
+\subsection{Goals}
+
+The goal of Snapshot 3 is to continue making progress on the project documentation and proposed system design. This includes updating the SDD and SRS, improving the README and user manual, reviewing the Docker setup, and continuing testing and project planning.
+
+\subsection{Completed Work}
+
+The following tasks have been completed:
+
+\begin{itemize}
+
+    \item Updated the SDD and SRS to include the third snapshot and additional proposed system features.
+
+    \item Expanded the proposed system design to include filament tracking across multiple images and synchronization with SOHO/LASCO coronagraph imagery.
+
+    \item Updated the README with the latest project information, proposed features, technology choices, and documentation links.
+
+    \item Updated the proposed architecture to use Node.js and Express for the API gateway and Python with FastAPI for the processing service.
+
+    \item Completed the Docker connectivity demonstration, verifying communication between the frontend, API, inference service, and PostgreSQL database.
+
+    \item Continued TestRail testing for Snapshots 2 and 3, with test results recorded by the TestRail team member.
+
+    \item Continued organizing project tasks and tracking progress through the Jira board.
+
+\end{itemize}
+
+\subsection{Future Work}
+
+The following tasks still need to be completed:
+
+\begin{itemize}
+
+    \item Continue reviewing and updating the SDD and SRS.
+
+    \item Finish and review the Design Specification and User Manual.
+
+    \item Review the remaining blocked TestRail test cases.
+
+    \item Make sure all project documentation describes the same proposed system architecture.
+
+    \item Complete the Snapshot 4 objectives and documentation updates.
+
+    \item Continue updating Jira tasks and tracking the group's progress.
+
+    \item Prepare and finalize the project presentation.
+
+\end{itemize}
+
+\newpage
+
+\section{Snapshot 4: Final Review and Project Completion 12/17/26}
+
+\subsection{Goals}
+
+The goal of Snapshot 4 is to review the overall project and finalize the required documentation. This includes reviewing the proposed system design, checking the Docker setup, reviewing the final TestRail results, and making sure the project documentation is organized for submission.
+
+\subsection{Completed Work}
+
+The following tasks have been completed:
+
+\begin{itemize}
+
+    \item Completed the final updates to the project documentation, including the SDD, SRS, Design Specification, and README.
+
+    \item Reviewed the proposed system design, including the planned CSV/JSON telemetry export and alert history features.
+
+    \item Updated the README with the final project information, technology choices, documentation links, and Docker testing information.
+
+    \item Reviewed the Docker infrastructure and documented the container connectivity demonstration.
+
+    \item Created and reviewed the Snapshot 4 TestRail test run.
+
+    \item Recorded the Snapshot 4 TestRail results, with 1 test passed and 9 blocked.
+
+    \item Continued organizing the project deliverables and tracking the group's progress through Jira.
+
+    \item Prepared the project documentation and materials for final submission.
+
+\end{itemize}
+
+\subsection{Future Work}
+
+Although the project documentation and design work have
+been completed, the following could be considered for
+future development beyond this project:
+
+\begin{itemize}
+
+    \item Implement the proposed solar filament segmentation
+    application.
+
+    \item Develop the image processing and filament tracking
+    features described in the design documents.
+
+    \item Expand the proposed telemetry export and alert
+    history features.
+
+    \item Perform additional testing once the actual
+    application and processing model are implemented.
+
+    \item Improve the system based on future requirements
+    and user feedback.
 \end{itemize}
 \end{document}
